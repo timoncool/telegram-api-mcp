@@ -10,6 +10,7 @@ import { allMethods, searchMethods, findMethodByApiName } from "./methods/index.
 import { CircuitOpenError } from "./circuit-breaker.js";
 import { FORMATS, findFormat, formatIndex } from "./formats.js";
 import { Trail } from "./trail.js";
+import { startWebhook } from "./webhook.js";
 
 /** Pre-built Zod schemas for all methods (built once, reused on every call). */
 const schemaCache = new Map<string, ReturnType<typeof buildZodSchema>>();
@@ -27,6 +28,7 @@ function getSchema(method: MethodDef): ReturnType<typeof buildZodSchema> {
 }
 
 export async function startServer(config: Config): Promise<void> {
+  const webhook = await startWebhook();
   const client = new TelegramClient(config);
 
   const server = new McpServer({
@@ -48,6 +50,7 @@ export async function startServer(config: Config): Promise<void> {
   registerDownloadTool(server, client);
 
   const shutdown = () => {
+    webhook?.close();
     client.destroy();
     process.exit(0);
   };

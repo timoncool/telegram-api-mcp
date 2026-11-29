@@ -108,6 +108,16 @@ TELEGRAM_BOT_TOKEN=your_token node dist/index.js
 | `TELEGRAM_ALLOWED_UPLOAD_DIRS` | No | — | Comma-separated allowed upload paths |
 | `TELEGRAM_MAX_FILE_SIZE` | No | `52428800` | Max upload file size (50MB) |
 
+## Incoming Telegram webhooks
+
+The optional loopback receiver forwards the original JSON Telegram update to a configurable HTTP(S) webhook target. Set `TELEGRAM_WEBHOOK_PORT` (1–65535), `TELEGRAM_WEBHOOK_SECRET` (1–256 letters, digits, `_` or `-`), `TELEGRAM_WEBHOOK_ALLOWED_SENDER_IDS` (comma-separated numeric Telegram user or sender-chat IDs), and `WEBHOOK_TARGET_URL` in the MCP process environment. Set all four or none. Optionally set both `WEBHOOK_TARGET_HEADER` and `WEBHOOK_TARGET_SECRET` to send one authentication header to the target. Protect target URLs and secrets, use HTTPS except over a trusted local connection, and do not log credentials. The receiver binds to `127.0.0.1` at `POST /telegram`; configure an HTTPS reverse proxy for Telegram. It validates the Telegram secret header and requires an allowlisted sender in supported update types; unsupported or senderless updates are rejected.
+
+Only after deployment and authorization, register the public endpoint with Telegram's `setWebhook` and the same `secret_token`. Telegram allows one webhook per bot and webhook delivery replaces `getUpdates`; registration changes the live bot. The receiver returns 200 only after the target returns a 2xx response, and 502 on target failure, allowing Telegram to retry. Successful update IDs are deduplicated in memory (up to 10,000); concurrent duplicates share a delivery. A restart, eviction, or ambiguous target timeout can still produce duplicates; target consumers must deduplicate by `update_id`. Bodies are limited to 1 MiB; target requests time out after 15 seconds. No durable queue is provided. Incoming content is untrusted even from an authorized sender.
+
+### Optional Orca target
+
+An Orca `webhook.call` automation can be a target: copy its URL from its automation card into `WEBHOOK_TARGET_URL` and keep it secret. Orca documents the URL as a bearer credential and stores the complete webhook body in the bot's folder. Orca provisioning and end-to-end delivery are not verified by this project; a successful target response does not prove an automation completed. Configure sender access and downstream idempotency before using this with a bot.
+
 ## Meta Mode
 
 When `TELEGRAM_META_MODE=true`, the server exposes only 2 tools instead of 185:
